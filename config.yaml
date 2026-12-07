@@ -1,0 +1,29 @@
+# Claude Code's model name is matched against model_name, top to bottom.
+# Any gateway model works via "*". To add an alias, copy the default block, set
+# model_name and model: litellm_proxy/<gateway model name>, then `docker compose restart`.
+
+model_list:
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: litellm_proxy/deepseek/deepseek-v4-flash
+      api_base: os.environ/LITELLM_GATEWAY_URL
+      api_key: os.environ/LITELLM_GATEWAY_KEY
+
+  - model_name: "*"
+    litellm_params:
+      model: litellm_proxy/*
+      api_base: os.environ/LITELLM_GATEWAY_URL
+      api_key: os.environ/LITELLM_GATEWAY_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  # Claude Code sends reasoning_effort, which non-Anthropic models reject.
+  drop_params: true
+  additional_drop_params:
+    - reasoning_effort
+  # Routing must run before logging so the log shows the chosen model.
+  callbacks:
+    - litellm_hooks.model_select.proxy_handler_instance
+    - litellm_hooks.prompt_log.proxy_handler_instance
